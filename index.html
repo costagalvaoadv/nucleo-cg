@@ -108,6 +108,7 @@ main{flex:1;padding:24px clamp(16px,3vw,36px) 48px;display:flex;flex-direction:c
 table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}th{font-size:12px;color:var(--mute);font-weight:600}tbody tr.click:hover{background:var(--hover)}tbody tr.click{transform:none!important;box-shadow:none!important}
 .scroll{overflow-x:auto}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#231C1F;color:#fff;padding:11px 18px;border-radius:12px;font-size:14px;font-weight:500;z-index:30;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw}
+#toastbox .toast{z-index:200}
 .week{display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:10px;overflow-x:auto}
 .day{padding:10px;display:flex;flex-direction:column;gap:8px;min-height:220px}.day.today{border-color:var(--bink);box-shadow:inset 0 3px 0 var(--brand)}
 .evc{padding:8px 9px;border-radius:9px;font-size:12.5px;display:flex;flex-direction:column;gap:2px;border:1px solid transparent;cursor:pointer;transition:border-color .15s,transform .15s}.evc:hover{border-color:var(--bink);transform:translateY(-1px)}
@@ -873,6 +874,7 @@ const FBCFG = { apiKey: 'AIzaSyBniuKnDMUnNh8EQ4kXwlczoG9yPvJzRVc', authDomain: '
 const BOOT_EMAIL = 'jucineidecostagalvao@gmail.com';
 firebase.initializeApp(FBCFG);
 const auth = firebase.auth(), db = firebase.firestore();
+auth.languageCode = 'pt-BR';
 try { db.enablePersistence({ synchronizeTabs: true }).catch(() => {}); } catch (e) {}
 const COLS = { team: 'equipe', clientes: 'clientes', casos: 'casos', tarefas: 'tarefas', atend: 'atend', agenda: 'agenda' };
 const LAST = {}; let PRONTO = false, OUVINTES = [], RT = null;
@@ -949,8 +951,22 @@ function tela(html) {
   n.innerHTML = `<div class="card" style="width:min(420px,100%);padding:28px 26px;display:flex;flex-direction:column;gap:16px">
 <div style="display:flex;gap:12px;align-items:center"><img src="${isDark() ? 'mono-dourado.png' : 'mono-marsala.png'}" alt="" style="width:46px;height:46px;object-fit:contain"><div><div style="font-family:Fraunces,serif;font-size:22px;font-weight:600;color:var(--bink)">Núcleo CG</div><div class="sm mute">Gestão Integrada do Escritório</div></div></div>${html}
 <div class="sm mute" style="border-top:1px solid var(--line);padding-top:12px">Material interno e sigiloso do escritório Costa Galvão Advocacia. Acesso restrito à equipe. Dados pessoais tratados conforme a LGPD (Lei 13.709/2018).</div></div>`;
+  olhos(n);
   return n;
 }
+const OLHO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+const OLHO_FECHADO = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-7 0-11-7-11-7a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 7 11 7a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="M1 1l22 22"/></svg>';
+function olhos(n) {
+  n.querySelectorAll('input[type=password]').forEach(i => {
+    const w = document.createElement('span'); w.style.cssText = 'position:relative;display:block'; i.parentNode.insertBefore(w, i); w.appendChild(i);
+    i.style.paddingRight = '46px'; i.style.width = '100%'; i.style.boxSizing = 'border-box';
+    const b = document.createElement('button'); b.type = 'button'; b.title = 'Mostrar senha'; b.setAttribute('aria-label', 'Mostrar senha'); b.innerHTML = OLHO;
+    b.style.cssText = 'position:absolute;right:6px;top:50%;transform:translateY(-50%);border:0;background:transparent;cursor:pointer;padding:6px;color:var(--mute);display:flex;align-items:center';
+    b.onclick = e => { e.preventDefault(); const ver = i.type === 'password'; i.type = ver ? 'text' : 'password'; b.innerHTML = ver ? OLHO_FECHADO : OLHO; b.title = ver ? 'Ocultar senha' : 'Mostrar senha'; b.setAttribute('aria-label', b.title); i.focus(); };
+    w.appendChild(b);
+  });
+}
+function status(n, txt, ok) { const s = n.querySelector('#st'); if (!s) return; s.hidden = false; s.textContent = txt; s.style.cssText = 'padding:10px 12px;border-radius:10px;font-size:13px;' + (ok ? 'background:rgba(46,125,50,.12);color:#2E7D32' : 'background:var(--warnbg);color:var(--warn)'); }
 function fecharTela() { const n = $('#login'); if (n) n.remove(); }
 function telaEntrar(msg) {
   const n = tela(`${msg ? `<div class="sm" style="background:var(--warnbg);color:var(--warn);padding:10px 12px;border-radius:10px">${esc(msg)}</div>` : ''}
@@ -958,20 +974,30 @@ function telaEntrar(msg) {
 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><button class="btn sm" id="esq">Esqueci minha senha</button><button class="btn sm" id="prim">Primeiro acesso da administradora</button></div>`);
   n.querySelector('#fl').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target); const bt = e.target.querySelector('button'); bt.disabled = true; bt.textContent = 'Entrando…';
     try { await auth.signInWithEmailAndPassword(String(f.get('email')).trim(), f.get('senha')); } catch (er) { telaEntrar(/wrong-password|invalid-credential|user-not-found|invalid-login/.test(er.code || '') ? 'E-mail ou senha incorretos.' : er.code === 'auth/too-many-requests' ? 'Muitas tentativas. Aguarde alguns minutos ou use Esqueci minha senha.' : 'Não foi possível entrar (' + (er.code || er.message) + ').'); } };
-  n.querySelector('#esq').onclick = () => { const em = n.querySelector('input[name=email]').value.trim(); if (!em) { toast('Digite seu e-mail no campo acima e clique de novo.'); return; } auth.sendPasswordResetEmail(em).then(() => telaEntrar('Se este e-mail tiver acesso, enviamos um link para criar uma nova senha. Confira também a caixa de spam.')).catch(() => telaEntrar('Não foi possível enviar o link. Confira o e-mail digitado.')); };
+  n.querySelector('#esq').onclick = () => { const em = n.querySelector('input[name=email]').value.trim(); if (!em) { telaEntrar('Digite seu e-mail no campo E-mail e clique de novo em Esqueci minha senha.'); return; } auth.sendPasswordResetEmail(em).then(() => telaEntrar('Se este e-mail tiver acesso, enviamos um link para criar uma nova senha. Confira também a caixa de spam.')).catch(() => telaEntrar('Não foi possível enviar o link. Confira o e-mail digitado.')); };
   n.querySelector('#prim').onclick = telaPrimeiro;
 }
 function telaPrimeiro() {
-  const n = tela(`<div class="sm">Use apenas no primeiro acesso da Dra. Jucineide. Crie a senha do login <b>${BOOT_EMAIL}</b>. Depois, o Google envia um e-mail de confirmação.</div>
+  const n = tela(`<div class="sm">Use apenas no primeiro acesso da Dra. Jucineide. Crie a senha do login <b>${BOOT_EMAIL}</b>. Depois, o Google envia um e-mail de confirmação.</div><div id="st" hidden></div>
 <form id="fp1" style="display:flex;flex-direction:column;gap:12px"><label class="f">Crie uma senha (mínimo 8 caracteres)<input name="s1" type="password" minlength="8" autocomplete="new-password" required></label><label class="f">Repita a senha<input name="s2" type="password" minlength="8" autocomplete="new-password" required></label><button class="btn pri" style="justify-content:center">Criar acesso da administradora</button></form><button class="btn sm" id="volta">Voltar para o login</button>`);
   n.querySelector('#volta').onclick = () => telaEntrar();
-  n.querySelector('#fp1').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target); if (f.get('s1') !== f.get('s2')) { toast('As duas senhas estão diferentes.'); return; }
+  n.querySelector('#fp1').onsubmit = async e => { e.preventDefault(); const f = new FormData(e.target); if (f.get('s1') !== f.get('s2')) { status(n, 'As duas senhas estão diferentes. Use o olhinho para conferir o que foi digitado.'); return; }
     try { const c = await auth.createUserWithEmailAndPassword(BOOT_EMAIL, f.get('s1')); await c.user.sendEmailVerification(); } catch (er) { telaEntrar(er.code === 'auth/email-already-in-use' ? 'O acesso da administradora já foi criado. Entre com o e-mail e a senha, ou use Esqueci minha senha.' : 'Não foi possível criar o acesso (' + (er.code || er.message) + ').'); } };
 }
 function telaVerificar(u) {
-  const n = tela(`<div>Enviamos um e-mail de confirmação para <b>${esc(u.email)}</b>. Abra o e-mail, clique no link e depois volte aqui.</div><button class="btn pri" id="jaconf" style="justify-content:center">Já confirmei meu e-mail</button><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" id="reenv">Reenviar e-mail</button><button class="btn sm" id="sai">Sair</button></div>`);
-  n.querySelector('#jaconf').onclick = async () => { await u.reload(); if (auth.currentUser.emailVerified) { await auth.currentUser.getIdToken(true); entrar(auth.currentUser); } else toast('Ainda não aparece como confirmado. Confira o e-mail e a caixa de spam.'); };
-  n.querySelector('#reenv').onclick = () => u.sendEmailVerification().then(() => toast('E-mail reenviado.')).catch(() => toast('Aguarde alguns minutos para reenviar.'));
+  const n = tela(`<div>Enviamos um e-mail de confirmação para <b>${esc(u.email)}</b>.</div>
+<div class="sm" style="line-height:1.55">O remetente é <b>noreply@nucleo-cg.firebaseapp.com</b>. Se não aparecer na Caixa de entrada em 2 minutos, procure em <b>Spam</b> e na aba <b>Promoções</b> do Gmail. Clique no link do e-mail e depois volte aqui.</div>
+<div id="st" hidden></div>
+<button class="btn pri" id="jaconf" style="justify-content:center">Já confirmei meu e-mail</button><div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn sm" id="reenv">Reenviar e-mail</button><button class="btn sm" id="sai">Sair</button></div>`);
+  const jc = n.querySelector('#jaconf'), rv = n.querySelector('#reenv');
+  jc.onclick = async () => { jc.disabled = true; jc.textContent = 'Conferindo…';
+    try { await auth.currentUser.reload(); if (auth.currentUser.emailVerified) { await auth.currentUser.getIdToken(true); return entrar(auth.currentUser); } status(n, 'O Google ainda não registrou a confirmação. Abra o e-mail, clique no link e tente de novo.'); }
+    catch (e) { status(n, 'Não foi possível conferir agora (' + (e.code || e.message) + '). Tente de novo.'); }
+    jc.disabled = false; jc.textContent = 'Já confirmei meu e-mail'; };
+  rv.onclick = async () => { rv.disabled = true; rv.textContent = 'Enviando…';
+    try { await auth.currentUser.sendEmailVerification(); const h = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }); status(n, 'E-mail reenviado às ' + h + '. Confira a Caixa de entrada, o Spam e a aba Promoções.', true); }
+    catch (e) { status(n, e.code === 'auth/too-many-requests' ? 'O Google bloqueia reenvios seguidos por alguns minutos. Procure o e-mail que já foi enviado (Spam e Promoções) ou tente de novo daqui a 5 minutos.' : 'Não foi possível reenviar (' + (e.code || e.message) + ').'); }
+    setTimeout(() => { rv.disabled = false; rv.textContent = 'Reenviar e-mail'; }, 30000); };
   n.querySelector('#sai').onclick = () => auth.signOut();
 }
 function telaAviso(txt) { const n = tela(`<div>${txt}</div><button class="btn" id="sai" style="justify-content:center">Sair</button>`); n.querySelector('#sai').onclick = () => auth.signOut(); }
