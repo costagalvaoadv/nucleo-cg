@@ -6,8 +6,8 @@
 <title>Núcleo CG · Gestão Integrada do Escritório</title>
 <meta name="theme-color" content="#7B2D3B">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-192.png">
-<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="icon" href="icone-cg-192.png">
+<link rel="apple-touch-icon" href="icone-cg-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Núcleo CG">
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
@@ -849,7 +849,7 @@ document.addEventListener('click', e => {
     case 'new-person': formPerson(); break;
     case 'copy-rel': { const st = stats(S.tarefas.filter(t => t.status === 'concluida' && t.conclu >= Date.now() - UI.rp * DAY)); const txt = `Resumo dos últimos ${UI.rp} dias: ${st.n} tarefas concluídas, ${st.pct}% no prazo, tempo médio de elaboração ${dur(st.med)}, tempo médio na fila de revisão ${dur(st.rv)}, ${st.dv} devoluções para ajustes.`; try { navigator.clipboard.writeText(txt).then(() => toast('Resumo copiado.'), () => toast(txt)); } catch (x) { toast(txt); } break; }
     case 'sair': auth.signOut(); break;
-    case 'instalar': if (window.__pwa) { window.__pwa.prompt(); window.__pwa = null; $('#instalar').hidden = true; } break;
+    case 'instalar': { const p = window.__pwa; window.__pwa = null; $('#instalar').hidden = true; if (p) { p.prompt(); p.userChoice.then(c => { if (c.outcome === 'accepted') marcarInstalado(); }); } else toast('O Núcleo CG já está instalado neste computador. Abra pelo ícone Núcleo CG na área de trabalho ou no menu Iniciar.', 6000); } break;
     case 'toggle-ativo': { const p = P(id); if (!isAdm() || p.id === S.me) break; p.ativo = p.ativo === false; save(); render(); toast(p.ativo ? 'Acesso de ' + p.nome + ' reativado.' : 'Acesso de ' + p.nome + ' desativado. O histórico continua guardado.'); break; }
   }
 });
@@ -1022,8 +1022,11 @@ auth.onAuthStateChanged(u => {
 /* ---------- aplicativo instalável ---------- */
 const emApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 async function jaInstalado() { try { return navigator.getInstalledRelatedApps ? (await navigator.getInstalledRelatedApps()).length > 0 : false; } catch (e) { return false; } }
-window.addEventListener('beforeinstallprompt', async e => { e.preventDefault(); window.__pwa = e; if (emApp() || await jaInstalado()) return; const b = $('#instalar'); if (b) b.hidden = false; });
-window.addEventListener('appinstalled', () => { window.__pwa = null; const b = $('#instalar'); if (b) b.hidden = true; toast('Aplicativo instalado. Abra pelo atalho da área de trabalho.', 5000); });
+function marcarInstalado() { try { localStorage.setItem('nucleoInstalado', '1'); } catch (e) {} }
+function marcadoInstalado() { try { return localStorage.getItem('nucleoInstalado') === '1'; } catch (e) { return false; } }
+if (emApp()) marcarInstalado();
+window.addEventListener('beforeinstallprompt', async e => { e.preventDefault(); window.__pwa = e; if (emApp() || marcadoInstalado() || await jaInstalado()) return; const b = $('#instalar'); if (b) b.hidden = false; });
+window.addEventListener('appinstalled', () => { window.__pwa = null; marcarInstalado(); const b = $('#instalar'); if (b) b.hidden = true; toast('Aplicativo instalado. Abra pelo atalho da área de trabalho.', 5000); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 }
