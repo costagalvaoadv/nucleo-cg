@@ -1020,7 +1020,10 @@ auth.onAuthStateChanged(u => {
 });
 
 /* ---------- aplicativo instalável ---------- */
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.__pwa = e; const b = $('#instalar'); if (b) b.hidden = false; });
+const emApp = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+async function jaInstalado() { try { return navigator.getInstalledRelatedApps ? (await navigator.getInstalledRelatedApps()).length > 0 : false; } catch (e) { return false; } }
+window.addEventListener('beforeinstallprompt', async e => { e.preventDefault(); window.__pwa = e; if (emApp() || await jaInstalado()) return; const b = $('#instalar'); if (b) b.hidden = false; });
+window.addEventListener('appinstalled', () => { window.__pwa = null; const b = $('#instalar'); if (b) b.hidden = true; toast('Aplicativo instalado. Abra pelo atalho da área de trabalho.', 5000); });
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
 }
